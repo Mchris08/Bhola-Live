@@ -115,7 +115,7 @@ public class MainActivity extends AppCompatActivity {
                         ViewGroup.LayoutParams.MATCH_PARENT));
                 fullscreenContainer.setVisibility(View.VISIBLE);
                 webView.setVisibility(View.GONE);
-                setImmersive(true);
+                configureImmersiveMode(true);
             }
 
             @Override
@@ -152,10 +152,10 @@ public class MainActivity extends AppCompatActivity {
         customView = null;
         if (customCallback != null) customCallback.onCustomViewHidden();
         customCallback = null;
-        setImmersive(false);
+        configureImmersiveMode(false);
     }
 
-    private void setImmersive(boolean on) {
+    private void configureImmersiveMode(boolean on) {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), !on);
         WindowInsetsControllerCompat c =
                 WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
