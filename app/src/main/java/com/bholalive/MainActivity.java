@@ -2,8 +2,8 @@ package com.bholalive;
 
 import android.annotation.SuppressLint;
 import android.net.Uri;
-import android.os.Message;
 import android.os.Bundle;
+import android.os.Message;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
@@ -28,15 +28,13 @@ public class MainActivity extends AppCompatActivity {
 
     private static final String[] AD_HOSTS = {
         "doubleclick.net", "googlesyndication.com", "googleadservices.com",
-        "adservice.google", "popads.net", "popcash.net", "propellerads.com",
-        "propellerclick.com", "adsterra.com", "exoclick.com", "exosrv.com",
-        "juicyads.com", "trafficjunky.com", "onclickads.net", "clickadu.com",
+        "popads.net", "popcash.net", "propellerads.com", "adsterra.com",
+        "exoclick.com", "juicyads.com", "onclickads.net", "clickadu.com",
         "hilltopads.net", "adcash.com", "revcontent.com", "taboola.com",
         "outbrain.com", "mgid.com", "adnxs.com", "ad-maven.com", "admaven.com",
-        "a-ads.com", "bidvertiser.com", "pubfuture.com", "popunder",
-        "adsco.re", "adskeeper.com", "richpush", "pushance", "clickaine",
-        "monetag.com", "profitablegatecpm.com", "highperformanceformat.com",
-        "effectivegatecpm.com", "adexchangeclear.com", "trafficstars.com"
+        "pubfuture.com", "adsco.re", "adskeeper.com", "monetag.com",
+        "profitablegatecpm.com", "highperformanceformat.com",
+        "effectivegatecpm.com", "trafficstars.com"
     };
 
     private WebView webView;
@@ -84,10 +82,7 @@ public class MainActivity extends AppCompatActivity {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme();
                 String host = uri.getHost();
-                if (("http".equals(scheme) || "https".equals(scheme)) && isSiteHost(host)) {
-                    return false;
-                }
-                return true;
+                return !(("http".equals(scheme) || "https".equals(scheme)) && isSiteHost(host));
             }
 
             @Override
