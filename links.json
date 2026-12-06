@@ -1,4 +1,10 @@
 [
-  {"name": "WhatsApp", "url": "https://wa.me/"},
-  {"name": "Facebook", "url": "https://facebook.com/"}
+  {
+    "name": "WhatsApp",
+    "url": "https://wa.me/"
+  },
+  {
+    "name": "Facebook",
+    "url": "https://facebook.com/"
+  }
 ]
