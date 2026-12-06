@@ -2,6 +2,8 @@ package com.bholalive;
 
 import android.annotation.SuppressLint;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Message;
@@ -15,8 +17,12 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
@@ -59,9 +65,18 @@ public class MainActivity extends AppCompatActivity {
         "ero-advertising.com", "plugrush.com", "zeropark.com", "popunderjs.com"
     };
 
+    private static final String[] EXTRA_HOSTS = {
+        "magsrv.com", "oclasrv.com", "onclkds.com", "dolohen.com", "acscdn.com",
+        "clickadilla.com", "evadav.com", "hilltopads.com", "adtng.com",
+        "bidswitch.net", "teads.tv", "adform.net", "adroll.com", "quantserve.com",
+        "scorecardresearch.com", "media.net", "yieldmo.com", "triplelift.com",
+        "sharethrough.com", "zedo.com", "adspyglass.com", "pushground.com"
+    };
+
     private static final String[] AD_PATHS = {
         "/ads/", "/ad/", "adserver", "popunder", "pop-under", "/banner", "adsbygoogle",
-        "/pagead/", "prebid", "/vast", "/popup"
+        "/pagead/", "prebid", "/vast", "/popup", "/native", "/invoke.js", "/atag.js",
+        "/pop.js", "/tag.min.js"
     };
 
     private static final String CLEAN_JS =
@@ -69,8 +84,21 @@ public class MainActivity extends AppCompatActivity {
         "window.open=function(){return null;};" +
         "var css='[id*=\"ad-\" i],[id^=\"ad_\" i],[class*=\"adsbygoogle\" i],[class*=\"popup\" i]," +
         "[class*=\"banner\" i],[id*=\"banner\" i],[class*=\"advert\" i],[id*=\"advert\" i]," +
+        "[class*=\"sponsor\" i],[id*=\"taboola\" i],[class*=\"taboola\" i],[id*=\"outbrain\" i]," +
+        "[class*=\"native-ad\" i],[id*=\"native-ad\" i],[class*=\"sticky-ad\" i]," +
         "ins.adsbygoogle,iframe[src*=\"ads\"],a[href*=\"popunder\"]{display:none!important;}';" +
         "var st=document.createElement('style');st.innerHTML=css;document.head.appendChild(st);" +
+        "function climb(e){var n=e;while(n.parentElement&&n.parentElement!==document.body&&n.parentElement.textContent.length<=n.textContent.length+30){n=n.parentElement;}return n;}" +
+        "function clean(){" +
+        "var els=document.querySelectorAll('div,p,span,section,a,center,marquee,h1,h2,h3,h4,li,b,strong');" +
+        "for(var i=0;i<els.length;i++){var e=els[i];var t=(e.textContent||'').toLowerCase();" +
+        "if(t.length<600&&t.indexOf('domain has changed')>-1&&e.style.display!=='none'){climb(e).style.display='none';}}" +
+        "var all=document.querySelectorAll('div,a');" +
+        "for(var j=0;j<all.length;j++){var o=all[j];var cs=getComputedStyle(o);" +
+        "if(cs.position==='fixed'&&o.offsetWidth>=innerWidth*0.9&&o.offsetHeight>=innerHeight*0.9&&(o.textContent||'').trim().length<5&&!o.querySelector('video,iframe')){o.remove();}}" +
+        "}" +
+        "clean();var tm=null;" +
+        "new MutationObserver(function(){if(tm)return;tm=setTimeout(function(){tm=null;clean();},300);}).observe(document.documentElement,{childList:true,subtree:true});" +
         "})();";
 
     private WebView webView;
@@ -83,6 +111,9 @@ public class MainActivity extends AppCompatActivity {
         if (host == null) return false;
         host = host.toLowerCase();
         for (String ad : AD_HOSTS) {
+            if (host.contains(ad)) return true;
+        }
+        for (String ad : EXTRA_HOSTS) {
             if (host.contains(ad)) return true;
         }
         return false;
@@ -218,6 +249,19 @@ public class MainActivity extends AppCompatActivity {
         root.addView(socialButton, lp);
     }
 
+    private String logoHost(String url) {
+        String h = Uri.parse(url).getHost();
+        if (h == null) return "google.com";
+        h = h.toLowerCase();
+        if (h.startsWith("www.")) h = h.substring(4);
+        if (h.equals("wa.me") || h.equals("api.whatsapp.com")) return "whatsapp.com";
+        if (h.equals("t.me")) return "telegram.org";
+        if (h.equals("youtu.be")) return "youtube.com";
+        if (h.equals("fb.me") || h.equals("fb.com")) return "facebook.com";
+        if (h.equals("vm.tiktok.com")) return "tiktok.com";
+        return h;
+    }
+
     private void loadSocialLinks() {
         new Thread(new Runnable() {
             @Override
@@ -233,15 +277,27 @@ public class MainActivity extends AppCompatActivity {
                     JSONArray arr = new JSONArray(body);
                     final String[] names = new String[arr.length()];
                     final String[] urls = new String[arr.length()];
+                    final Bitmap[] icons = new Bitmap[arr.length()];
                     for (int i = 0; i < arr.length(); i++) {
                         JSONObject o = arr.getJSONObject(i);
                         names[i] = o.getString("name");
                         urls[i] = o.getString("url");
+                        try {
+                            URL iu = new URL("https://www.google.com/s2/favicons?sz=128&domain="
+                                    + logoHost(urls[i]));
+                            HttpURLConnection ic = (HttpURLConnection) iu.openConnection();
+                            ic.setConnectTimeout(6000);
+                            ic.setReadTimeout(6000);
+                            InputStream is = ic.getInputStream();
+                            icons[i] = BitmapFactory.decodeStream(is);
+                            is.close();
+                        } catch (Exception ignored) {
+                        }
                     }
                     runOnUiThread(new Runnable() {
                         @Override
                         public void run() {
-                            showLinks(names, urls);
+                            showLinks(names, urls, icons);
                         }
                     });
                 } catch (Exception e) {
@@ -257,12 +313,33 @@ public class MainActivity extends AppCompatActivity {
         }).start();
     }
 
-    private void showLinks(final String[] names, final String[] urls) {
+    private void showLinks(final String[] names, final String[] urls, final Bitmap[] icons) {
+        final float d = getResources().getDisplayMetrics().density;
+        ArrayAdapter<String> adapter = new ArrayAdapter<String>(
+                this, android.R.layout.simple_list_item_1, names) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                LinearLayout row = new LinearLayout(MainActivity.this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                int pad = (int) (16 * d);
+                row.setPadding(pad, pad / 2, pad, pad / 2);
+                ImageView iv = new ImageView(MainActivity.this);
+                if (icons[position] != null) iv.setImageBitmap(icons[position]);
+                row.addView(iv, new LinearLayout.LayoutParams((int) (40 * d), (int) (40 * d)));
+                TextView tv = new TextView(MainActivity.this);
+                tv.setText(names[position]);
+                tv.setTextSize(18);
+                tv.setPadding(pad, 0, 0, 0);
+                row.addView(tv);
+                return row;
+            }
+        };
         new AlertDialog.Builder(this)
                 .setTitle("Follow us")
-                .setItems(names, new android.content.DialogInterface.OnClickListener() {
+                .setAdapter(adapter, new android.content.DialogInterface.OnClickListener() {
                     @Override
-                    public void onClick(android.content.DialogInterface d, int which) {
+                    public void onClick(android.content.DialogInterface dlg, int which) {
                         try {
                             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(urls[which])));
                         } catch (Exception ignored) {
