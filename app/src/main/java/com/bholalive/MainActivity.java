@@ -1,9 +1,11 @@
 package com.bholalive;
 
 import android.annotation.SuppressLint;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Message;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
@@ -13,33 +15,68 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import java.io.ByteArrayInputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.Scanner;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class MainActivity extends AppCompatActivity {
 
     private static final String HOME = "http://www.fawanews.sc/";
     private static final String SITE = "fawanews.sc";
+    private static final String LINKS_URL =
+        "https://raw.githubusercontent.com/Mchris08/Bhola-Live/main/links.json";
 
     private static final String[] AD_HOSTS = {
         "doubleclick.net", "googlesyndication.com", "googleadservices.com",
-        "popads.net", "popcash.net", "propellerads.com", "adsterra.com",
-        "exoclick.com", "juicyads.com", "onclickads.net", "clickadu.com",
-        "hilltopads.net", "adcash.com", "revcontent.com", "taboola.com",
-        "outbrain.com", "mgid.com", "adnxs.com", "ad-maven.com", "admaven.com",
-        "pubfuture.com", "adsco.re", "adskeeper.com", "monetag.com",
-        "profitablegatecpm.com", "highperformanceformat.com",
-        "effectivegatecpm.com", "trafficstars.com"
+        "google-analytics.com", "googletagmanager.com", "googletagservices.com",
+        "popads.net", "popcash.net", "propellerads.com", "propellerclick.com",
+        "adsterra.com", "exoclick.com", "exosrv.com", "juicyads.com",
+        "onclickads.net", "clickadu.com", "hilltopads.net", "adcash.com",
+        "revcontent.com", "taboola.com", "outbrain.com", "mgid.com",
+        "adnxs.com", "ad-maven.com", "admaven.com", "pubfuture.com",
+        "adsco.re", "adskeeper.com", "monetag.com", "profitablegatecpm.com",
+        "highperformanceformat.com", "effectivegatecpm.com", "trafficstars.com",
+        "trafficjunky.net", "a-ads.com", "bidvertiser.com", "yllix.com",
+        "richads.com", "adsterratools.com", "clickaine.com", "pushnami.com",
+        "onesignal.com", "push-sdk.com", "notix.io", "realsrv.com",
+        "tsyndicate.com", "syndication.exoclick.com", "ads.yahoo.com",
+        "amazon-adsystem.com", "criteo.com", "pubmatic.com", "rubiconproject.com",
+        "openx.net", "smartadserver.com", "casalemedia.com", "yandex.ru/ads",
+        "histats.com", "statcounter.com", "adf.ly", "shorte.st", "bc.vc",
+        "ero-advertising.com", "plugrush.com", "zeropark.com", "popunderjs.com"
     };
+
+    private static final String[] AD_PATHS = {
+        "/ads/", "/ad/", "adserver", "popunder", "pop-under", "/banner", "adsbygoogle",
+        "/pagead/", "prebid", "/vast", "/popup"
+    };
+
+    private static final String CLEAN_JS =
+        "(function(){" +
+        "window.open=function(){return null;};" +
+        "var css='[id*=\"ad-\" i],[id^=\"ad_\" i],[class*=\"adsbygoogle\" i],[class*=\"popup\" i]," +
+        "[class*=\"banner\" i],[id*=\"banner\" i],[class*=\"advert\" i],[id*=\"advert\" i]," +
+        "ins.adsbygoogle,iframe[src*=\"ads\"],a[href*=\"popunder\"]{display:none!important;}';" +
+        "var st=document.createElement('style');st.innerHTML=css;document.head.appendChild(st);" +
+        "})();";
 
     private WebView webView;
     private FrameLayout fullscreenContainer;
     private View customView;
+    private Button socialButton;
     private WebChromeClient.CustomViewCallback customCallback;
 
     private boolean isAdHost(String host) {
@@ -47,6 +84,14 @@ public class MainActivity extends AppCompatActivity {
         host = host.toLowerCase();
         for (String ad : AD_HOSTS) {
             if (host.contains(ad)) return true;
+        }
+        return false;
+    }
+
+    private boolean isAdPath(Uri uri) {
+        String full = uri.toString().toLowerCase();
+        for (String p : AD_PATHS) {
+            if (full.contains(p)) return true;
         }
         return false;
     }
@@ -87,11 +132,18 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                if (isAdHost(request.getUrl().getHost())) {
+                Uri u = request.getUrl();
+                if (isAdHost(u.getHost()) || (!isSiteHost(u.getHost()) && isAdPath(u))) {
                     return new WebResourceResponse("text/plain", "utf-8",
                             new ByteArrayInputStream(new byte[0]));
                 }
                 return super.shouldInterceptRequest(view, request);
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                view.evaluateJavascript(CLEAN_JS, null);
             }
         });
 
@@ -115,6 +167,7 @@ public class MainActivity extends AppCompatActivity {
                         ViewGroup.LayoutParams.MATCH_PARENT));
                 fullscreenContainer.setVisibility(View.VISIBLE);
                 webView.setVisibility(View.GONE);
+                if (socialButton != null) socialButton.setVisibility(View.GONE);
                 configureImmersiveMode(true);
             }
 
@@ -123,6 +176,8 @@ public class MainActivity extends AppCompatActivity {
                 hideCustomView();
             }
         });
+
+        addSocialButton();
 
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
@@ -144,11 +199,85 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private void addSocialButton() {
+        ViewGroup root = (ViewGroup) webView.getParent();
+        socialButton = new Button(this);
+        socialButton.setText("Follow us");
+        socialButton.setAllCaps(false);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.END);
+        lp.setMargins(0, 0, 24, 24);
+        socialButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                loadSocialLinks();
+            }
+        });
+        root.addView(socialButton, lp);
+    }
+
+    private void loadSocialLinks() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(LINKS_URL).openConnection();
+                    c.setConnectTimeout(8000);
+                    c.setReadTimeout(8000);
+                    InputStream in = c.getInputStream();
+                    Scanner sc = new Scanner(in, "UTF-8").useDelimiter("\\A");
+                    String body = sc.hasNext() ? sc.next() : "[]";
+                    in.close();
+                    JSONArray arr = new JSONArray(body);
+                    final String[] names = new String[arr.length()];
+                    final String[] urls = new String[arr.length()];
+                    for (int i = 0; i < arr.length(); i++) {
+                        JSONObject o = arr.getJSONObject(i);
+                        names[i] = o.getString("name");
+                        urls[i] = o.getString("url");
+                    }
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            showLinks(names, urls);
+                        }
+                    });
+                } catch (Exception e) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            Toast.makeText(MainActivity.this,
+                                    "Could not load links", Toast.LENGTH_SHORT).show();
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    private void showLinks(final String[] names, final String[] urls) {
+        new AlertDialog.Builder(this)
+                .setTitle("Follow us")
+                .setItems(names, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(urls[which])));
+                        } catch (Exception ignored) {
+                        }
+                    }
+                })
+                .show();
+    }
+
     private void hideCustomView() {
         if (customView == null) return;
         fullscreenContainer.removeView(customView);
         fullscreenContainer.setVisibility(View.GONE);
         webView.setVisibility(View.VISIBLE);
+        if (socialButton != null) socialButton.setVisibility(View.VISIBLE);
         customView = null;
         if (customCallback != null) customCallback.onCustomViewHidden();
         customCallback = null;

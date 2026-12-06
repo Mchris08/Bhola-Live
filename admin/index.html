@@ -1,0 +1,36 @@
+<!doctype html>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bhola Live Admin</title>
+<body style="font-family:sans-serif;max-width:480px;margin:auto;padding:12px">
+<h3>Bhola Live - Social links</h3>
+<input id="tok" type="password" placeholder="GitHub token (repo)" style="width:100%;padding:8px">
+<p><button onclick="load()">Load</button></p>
+<div id="list"></div>
+<p><button onclick="add()">+ Add link</button> <button onclick="save()">Save</button></p>
+<script>
+const API='https://api.github.com/repos/Mchris08/Bhola-Live/contents/links.json';
+let links=[],sha='';
+const H=()=>({Authorization:'Bearer '+document.getElementById('tok').value,Accept:'application/vnd.github+json'});
+function draw(){
+  const box=document.getElementById('list');box.innerHTML='';
+  links.forEach((l,i)=>{
+    const d=document.createElement('div');d.style.margin='6px 0';
+    const n=document.createElement('input');n.value=l.name;n.placeholder='Name';n.oninput=()=>links[i].name=n.value;
+    const u=document.createElement('input');u.value=l.url;u.placeholder='https://...';u.oninput=()=>links[i].url=u.value;
+    const x=document.createElement('button');x.textContent='X';x.onclick=()=>{links.splice(i,1);draw();};
+    d.append(n,u,x);box.append(d);
+  });
+}
+async function load(){
+  const r=await fetch(API,{headers:H()});const j=await r.json();
+  if(!r.ok){alert(j.message);return;}
+  sha=j.sha;links=JSON.parse(decodeURIComponent(escape(atob(j.content))));draw();
+}
+function add(){links.push({name:'',url:''});draw();}
+async function save(){
+  const content=btoa(unescape(encodeURIComponent(JSON.stringify(links,null,2))));
+  const r=await fetch(API,{method:'PUT',headers:H(),body:JSON.stringify({message:'Update links',sha:sha,content:content})});
+  const j=await r.json();
+  if(r.ok){sha=j.content.sha;alert('Saved');}else alert(j.message);
+}
+</script>
