@@ -1,7 +1,6 @@
 package com.bholalive;
 
 import android.annotation.SuppressLint;
-import com.startapp.sdk.ads.StartAppAd;
 import com.startapp.sdk.adsbase.StartAppSDK;
 import android.content.Intent;
 import android.graphics.Bitmap;
