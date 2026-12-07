@@ -10,6 +10,7 @@ import android.os.Message;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -18,8 +19,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.ArrayAdapter;
-import android.widget.Button;
-import android.widget.FrameLayout;
+import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -34,6 +35,7 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.util.Scanner;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -104,7 +106,10 @@ public class MainActivity extends AppCompatActivity {
     private WebView webView;
     private FrameLayout fullscreenContainer;
     private View customView;
-    private Button socialButton;
+    private android.widget.Button followBtn;
+    private LinearLayout searchBar;
+    private EditText searchInput;
+    private ImageButton searchBtn;
     private WebChromeClient.CustomViewCallback customCallback;
 
     private boolean isAdHost(String host) {
@@ -139,6 +144,10 @@ public class MainActivity extends AppCompatActivity {
 
         webView = findViewById(R.id.webview);
         fullscreenContainer = findViewById(R.id.fullscreen_container);
+        followBtn = findViewById(R.id.follow_btn);
+        searchBar = findViewById(R.id.search_bar);
+        searchInput = findViewById(R.id.search_input);
+        searchBtn = findViewById(R.id.search_btn);
 
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
@@ -198,7 +207,8 @@ public class MainActivity extends AppCompatActivity {
                         ViewGroup.LayoutParams.MATCH_PARENT));
                 fullscreenContainer.setVisibility(View.VISIBLE);
                 webView.setVisibility(View.GONE);
-                if (socialButton != null) socialButton.setVisibility(View.GONE);
+                searchBar.setVisibility(View.GONE);
+                followBtn.setVisibility(View.GONE);
                 configureImmersiveMode(true);
             }
 
@@ -208,7 +218,38 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        addSocialButton();
+        followBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                loadSocialLinks();
+            }
+        });
+
+        View.OnClickListener doSearch = new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String q = searchInput.getText().toString().trim();
+                if (q.isEmpty()) return;
+                try {
+                    String url = "https://www.google.com/search?q=" +
+                            URLEncoder.encode("site:" + SITE + " " + q, "UTF-8");
+                    webView.loadUrl(url);
+                    searchInput.clearFocus();
+                } catch (Exception ignored) {
+                }
+            }
+        };
+        searchBtn.setOnClickListener(doSearch);
+        searchInput.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override
+            public boolean onEditorAction(TextView v, int actionId, android.view.KeyEvent event) {
+                if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                    doSearch.onClick(v);
+                    return true;
+                }
+                return false;
+            }
+        });
 
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
@@ -228,25 +269,6 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
         });
-    }
-
-    private void addSocialButton() {
-        ViewGroup root = (ViewGroup) webView.getParent();
-        socialButton = new Button(this);
-        socialButton.setText("Follow us");
-        socialButton.setAllCaps(false);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM | Gravity.END);
-        lp.setMargins(0, 0, 24, 24);
-        socialButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                loadSocialLinks();
-            }
-        });
-        root.addView(socialButton, lp);
     }
 
     private String logoHost(String url) {
@@ -354,7 +376,8 @@ public class MainActivity extends AppCompatActivity {
         fullscreenContainer.removeView(customView);
         fullscreenContainer.setVisibility(View.GONE);
         webView.setVisibility(View.VISIBLE);
-        if (socialButton != null) socialButton.setVisibility(View.VISIBLE);
+        searchBar.setVisibility(View.VISIBLE);
+        followBtn.setVisibility(View.VISIBLE);
         customView = null;
         if (customCallback != null) customCallback.onCustomViewHidden();
         customCallback = null;
