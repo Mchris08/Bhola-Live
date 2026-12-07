@@ -27,7 +27,7 @@ android {
 }
 
 dependencies {
-    implementation 'com.startapp:inapp-sdk:5.+'
+    implementation 'com.startapp:inapp-sdk:5.1.0'
     implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'androidx.activity:activity:1.9.0'
