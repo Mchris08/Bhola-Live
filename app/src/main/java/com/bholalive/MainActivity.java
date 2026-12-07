@@ -231,13 +231,44 @@ public class MainActivity extends AppCompatActivity {
             public void onClick(View v) {
                 String q = searchInput.getText().toString().trim();
                 if (q.isEmpty()) return;
-                try {
-                    String url = "https://www.google.com/search?q=" +
-                            URLEncoder.encode("site:" + SITE + " " + q, "UTF-8");
-                    webView.loadUrl(url);
-                    searchInput.clearFocus();
-                } catch (Exception ignored) {
-                }
+                String js = "(function(){" +
+                    "var q=" + org.json.JSONQuote(q) + ";" +
+                    "var marks=document.querySelectorAll('mark.bhola-hl');" +
+                    "for(var i=0;i<marks.length;i++){var p=marks[i].parentNode;marks[i].replaceWith(document.createTextNode(marks[i].textContent));p.normalize();}" +
+                    "if(!q)return '0';" +
+                    "var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null,false);" +
+                    "var nodes=[],n;" +
+                    "while(n=walker.nextNode()){if(n.nodeValue&&n.nodeValue.trim().length>0)nodes.push(n);}" +
+                    "var count=0,first=null;" +
+                    "var rx=new RegExp(q.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&'),'gi');" +
+                    "for(var j=0;j<nodes.length;j++){" +
+                    "var t=nodes[j].nodeValue;if(!rx.test(t))continue;rx.lastIndex=0;" +
+                    "var frag=document.createDocumentFragment(),last=0,m;" +
+                    "while((m=rx.exec(t))!==null){" +
+                    "frag.appendChild(document.createTextNode(t.slice(last,m.index)));" +
+                    "var mk=document.createElement('mark');mk.className='bhola-hl';" +
+                    "mk.style.background='#FFD54F';mk.style.color='#000';" +
+                    "mk.textContent=m[0];frag.appendChild(mk);last=m.index+m[0].length;count++;" +
+                    "if(!first)first=mk;}" +
+                    "frag.appendChild(document.createTextNode(t.slice(last)));" +
+                    "nodes[j].parentNode.replaceChild(frag,nodes[j]);}" +
+                    "if(first)first.scrollIntoView({behavior:'smooth',block:'center'});" +
+                    "return String(count);" +
+                    "})();";
+                webView.evaluateJavascript(js, new android.webkit.ValueCallback<String>() {
+                    @Override
+                    public void onReceiveValue(String value) {
+                        String count = value == null ? "0" : value.replace("\"", "");
+                        if ("0".equals(count)) {
+                            Toast.makeText(MainActivity.this, "No matches found",
+                                    Toast.LENGTH_SHORT).show();
+                        } else {
+                            Toast.makeText(MainActivity.this, count + " match(es) found",
+                                    Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                });
+                searchInput.clearFocus();
             }
         };
         searchBtn.setOnClickListener(doSearch);
