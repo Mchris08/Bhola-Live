@@ -232,7 +232,7 @@ public class MainActivity extends AppCompatActivity {
                 String q = searchInput.getText().toString().trim();
                 if (q.isEmpty()) return;
                 String js = "(function(){" +
-                    "var q=" + org.json.JSONQuote(q) + ";" +
+                    "var q=" + org.json.JSONObject.quote(q) + ";" +
                     "var marks=document.querySelectorAll('mark.bhola-hl');" +
                     "for(var i=0;i<marks.length;i++){var p=marks[i].parentNode;marks[i].replaceWith(document.createTextNode(marks[i].textContent));p.normalize();}" +
                     "if(!q)return '0';" +
