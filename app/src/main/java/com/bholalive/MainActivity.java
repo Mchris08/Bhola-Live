@@ -1,7 +1,6 @@
 package com.bholalive;
 
 import android.annotation.SuppressLint;
-import com.startapp.sdk.adsbase.StartAppSDK;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -142,7 +141,6 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        StartAppSDK.init(this, "211956265", false);
         setContentView(R.layout.activity_main);
 
         webView = findViewById(R.id.webview);
