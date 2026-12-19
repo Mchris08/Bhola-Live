@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Bundle;
+import com.startapp.sdk.adsbase.StartAppSDK;
 import android.os.Message;
 import android.view.Gravity;
 import android.view.View;
@@ -141,6 +142,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        StartAppSDK.init(this, "211956265", false);
         setContentView(R.layout.activity_main);
 
         webView = findViewById(R.id.webview);
