@@ -143,7 +143,6 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         StartAppSDK.init(this, "211956265", false);
-        StartAppSDK.setTestAdsEnabled(true);
         setContentView(R.layout.activity_main);
 
         webView = findViewById(R.id.webview);
